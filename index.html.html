@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘 한 칸</title>
+<meta name="claude:search" content="하루 습관, 생활, 운동 목표를 체크하는 동기부여 웹앱. 항목을 추가하고 완료하면 오늘의 칸이 채워지고 최근 28일 기록과 연속 일수를 보여준다. 습관 트래커.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#1f2557;--sub:#5d6488;--line:#d5dcf0;--fill:#3b55d9;--a:#3b55d9;--b:#b25a00;--c:#0d7d5c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121530;--card:#1c2044;--ink:#eef0ff;--sub:#a9afd6;--line:#333968;--fill:#7b90ff;--a:#93a5ff;--b:#ffb45e;--c:#55d6ac}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121530;--card:#1c2044;--ink:#eef0ff;--sub:#a9afd6;--line:#333968;--fill:#7b90ff;--a:#93a5ff;--b:#ffb45e;--c:#55d6ac}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gowun Dodum",sans-serif}
+main{max-width:30rem;margin:auto;padding:1.5rem 1rem 3rem}
+h1,h2{font-family:Jua,sans-serif;font-weight:400;margin:0}
+h1{font-size:2rem}h2{font-size:1.25rem;margin:1.75rem 0 .5rem}
+p{margin:.25rem 0;color:var(--sub)}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#grid i{aspect-ratio:1;border-radius:6px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+#grid b{position:absolute;inset:auto 0 0;background:var(--fill)}
+#grid i:last-child{border:2px solid var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:.75rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.6rem .75rem;margin-bottom:.5rem}
+li label{flex:1;display:flex;align-items:center;gap:.75rem;min-width:0;overflow-wrap:anywhere}
+input[type=checkbox]{width:1.5rem;height:1.5rem;accent-color:var(--fill);flex:none}
+li small{font-size:.8rem}
+.습관{color:var(--a)}.생활{color:var(--b)}.운동{color:var(--c)}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.5rem .75rem}
+button{cursor:pointer}li button{border:0;color:var(--sub)}
+.add{display:flex;gap:.5rem;flex-wrap:wrap}
+.add input{flex:1;min-width:10rem}
+.add button{background:var(--fill);border-color:var(--fill);color:var(--bg)}
+</style>
+</head>
+<body>
+<main>
+<h1>오늘 한 칸</h1>
+<p id="msg" aria-live="polite"></p>
+<h2 id="count"></h2>
+<ul id="list"></ul>
+<div class="add">
+<input id="name" placeholder="새 목표 (예: 단어 20개)" aria-label="새 목표">
+<select id="cat" aria-label="분류"><option>습관</option><option>생활</option><option>운동</option></select>
+<button id="add">추가</button>
+</div>
+<h2 id="streak"></h2>
+<div id="grid" aria-label="최근 28일 기록"></div>
+<p>오른쪽 아래 진한 테두리가 오늘이에요.</p>
+</main>
+<script>
+let s={items:[{id:1,n:"물 6잔 마시기",c:"생활"},{id:2,n:"30분 공부하기",c:"습관"},{id:3,n:"10분 스트레칭",c:"운동"}],log:{}};
+try{const v=JSON.parse(localStorage.getItem("onestep"));if(v&&v.items)s=v}catch(e){}
+const $=id=>document.getElementById(id);
+const key=ago=>{const d=new Date();d.setDate(d.getDate()-ago);return d.toLocaleDateString("sv")};
+const save=()=>{try{localStorage.setItem("onestep",JSON.stringify(s))}catch(e){}};
+function record(){const t=key(0),l=s.log[t]||{done:[]};l.done=l.done.filter(i=>s.items.some(x=>x.id===i));l.total=s.items.length;s.log[t]=l;return l}
+function render(){
+  const l=record(),n=l.done.length,t=s.items.length;
+  $("list").replaceChildren(...s.items.map(x=>{
+    const li=document.createElement("li"),lab=document.createElement("label"),box=document.createElement("input"),name=document.createElement("span"),tag=document.createElement("small"),del=document.createElement("button");
+    box.type="checkbox";box.checked=l.done.includes(x.id);
+    box.onchange=()=>{l.done=box.checked?[...l.done,x.id]:l.done.filter(i=>i!==x.id);save();render()};
+    name.textContent=x.n;tag.textContent=x.c;tag.className=x.c;
+    del.textContent="삭제";del.onclick=()=>{s.items=s.items.filter(i=>i!==x);record();save();render()};
+    lab.append(box,name,tag);li.append(lab,del);return li}));
+  $("count").textContent=t?`오늘 ${t}칸 중 ${n}칸`:"첫 목표를 추가해 보세요";
+  $("msg").textContent=!t?"작은 것 하나면 충분해요.":n===t?"오늘 칸을 다 채웠어요. 잘했어요!":n?"시작했으니 이미 앞서가는 중이에요.":"가장 쉬운 것 하나부터 해볼까요?";
+  const did=i=>s.log[key(i)]?.done.length>0;
+  let k=0,i=did(0)?0:1;while(did(i)){k++;i++}
+  $("streak").textContent=`연속 ${k}일째`;
+  $("grid").replaceChildren(...Array.from({length:28},(_,j)=>{
+    const d=s.log[key(27-j)],c=document.createElement("i"),b=document.createElement("b");
+    b.style.height=d&&d.total?d.done.length/d.total*100+"%":"0";c.title=key(27-j);c.append(b);return c}));
+}
+$("add").onclick=()=>{const n=$("name").value.trim();if(!n)return;s.items.push({id:Date.now(),n,c:$("cat").value});$("name").value="";record();save();render()};
+$("name").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)$("add").click()};
+document.addEventListener("visibilitychange",render);
+render();
+</script>
+</body>
+</html>
